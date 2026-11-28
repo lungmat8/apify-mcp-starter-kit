@@ -1,4 +1,4 @@
-# Zero-Browser Apify + MCP Servers Starter Kit (`PhuTnd`)
+# Zero-Browser Apify + MCP Servers Starter Kit
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
