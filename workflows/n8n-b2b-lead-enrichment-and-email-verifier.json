@@ -1,0 +1,147 @@
+{
+  "name": "B2B Website Contact Extraction + Bulk MX Email Verifier",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-1",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "urls-field",
+              "name": "urls",
+              "value": "={{ [\"https://apify.com\", \"https://example.com\"] }}",
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "id": "set-domains-1",
+      "name": "Set Target Domains",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/PhuTnd~website-contact-extractor-mcp/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.APIFY_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ urls: $json.urls, maxSubpages: 3, verifyEmailMx: true }) }}"
+      },
+      "id": "http-extract-contacts",
+      "name": "Extract Website Contacts (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst emails = [];\nconst seen = new Set();\nfor (const item of items) {\n  const list = Array.isArray(item.json.emails) ? item.json.emails : [];\n  for (const em of list) {\n    const clean = String(em).trim().toLowerCase();\n    if (clean && !seen.has(clean)) {\n      seen.add(clean);\n      emails.push(clean);\n    }\n  }\n}\nreturn [{ json: { emails, sites: items.map(i => ({ url: i.json.url, tech_stack: i.json.tech_stack || [], social_links: i.json.social_links || {} })) } }];"
+      },
+      "id": "code-flatten-emails",
+      "name": "Flatten Extracted Emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [920, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/PhuTnd~bulk-email-verifier-mcp/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.APIFY_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ mode: 'verify_emails', emails: $json.emails, checkDns: true }) }}"
+      },
+      "id": "http-verify-emails",
+      "name": "Verify Emails MX/SPF/DMARC (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1160, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-deliverable",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "undeliverable",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "filter-deliverable",
+      "name": "Keep Non-Bouncing Emails",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [1400, 300]
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [[{"node": "Set Target Domains", "type": "main", "index": 0}]]
+    },
+    "Set Target Domains": {
+      "main": [[{"node": "Extract Website Contacts (Apify)", "type": "main", "index": 0}]]
+    },
+    "Extract Website Contacts (Apify)": {
+      "main": [[{"node": "Flatten Extracted Emails", "type": "main", "index": 0}]]
+    },
+    "Flatten Extracted Emails": {
+      "main": [[{"node": "Verify Emails MX/SPF/DMARC (Apify)", "type": "main", "index": 0}]]
+    },
+    "Verify Emails MX/SPF/DMARC (Apify)": {
+      "main": [[{"node": "Keep Non-Bouncing Emails", "type": "main", "index": 0}]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

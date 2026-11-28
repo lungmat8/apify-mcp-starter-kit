@@ -1,0 +1,52 @@
+{
+  "mcpServers": {
+    "phutnd-ai-seo-readiness": {
+      "url": "https://phutnd--ai-seo-site-readiness-mcp.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    },
+    "phutnd-sec-edgar": {
+      "url": "https://phutnd--sec-edgar-filings-mcp.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    },
+    "phutnd-federal-register": {
+      "url": "https://phutnd--us-federal-register-mcp.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    },
+    "phutnd-vuln-supply-chain": {
+      "url": "https://phutnd--vuln-supply-chain-mcp.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    },
+    "phutnd-bulk-email-verifier": {
+      "url": "https://phutnd--bulk-email-verifier-mcp.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    },
+    "phutnd-website-contact-extractor": {
+      "url": "https://phutnd--website-contact-extractor-mcp.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    },
+    "phutnd-fast-web-markdown-rag": {
+      "url": "https://phutnd--fast-web-markdown-rag-mcp.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    },
+    "phutnd-google-news-rss": {
+      "url": "https://phutnd--google-news-rss-mcp.apify.actor/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    }
+  }
+}

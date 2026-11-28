@@ -1,0 +1,116 @@
+{
+  "name": "Daily Google News RSS + Fast Web-to-Markdown RAG Digest",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "schedule-daily-1",
+      "name": "Daily Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/PhuTnd~google-news-rss-mcp/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.APIFY_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ mode: 'google_news_search', queries: ['AI agents MCP', 'LLM RAG infrastructure'], language: 'en-US', country: 'US', when: '1d', maxItemsPerFeed: 5 }) }}"
+      },
+      "id": "http-google-news",
+      "name": "Fetch Google News RSS (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst sourceUrls = [];\nconst seen = new Set();\nfor (const item of items.slice(0, 5)) {\n  const u = item.json.source_url || item.json.link;\n  if (u && !seen.has(u)) {\n    seen.add(u);\n    sourceUrls.push(u);\n  }\n}\nreturn [{ json: { headlines: items.map(i => ({ title: i.json.title, source: i.json.source, link: i.json.link, published_utc: i.json.published_utc })), urls: sourceUrls.slice(0, 3) } }];"
+      },
+      "id": "code-prepare-urls",
+      "name": "Select Source URLs for Markdown",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/PhuTnd~fast-web-markdown-rag-mcp/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.APIFY_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ mode: 'urls', urls: $json.urls, includeChunks: true, chunkSizeChars: 1500, chunkOverlapChars: 200 }) }}"
+      },
+      "id": "http-markdown-rag",
+      "name": "Convert URLs to RAG Markdown (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [940, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const pages = $input.all();\nreturn pages.map(p => ({\n  json: {\n    url: p.json.url,\n    title: p.json.title,\n    word_count: p.json.word_count,\n    est_tokens: p.json.est_tokens,\n    chunk_count: p.json.chunk_count,\n    chunks: p.json.chunks || []\n  }\n}));"
+      },
+      "id": "code-format-digest",
+      "name": "Format RAG Chunks Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1180, 300]
+    }
+  ],
+  "connections": {
+    "Daily Schedule Trigger": {
+      "main": [[{"node": "Fetch Google News RSS (Apify)", "type": "main", "index": 0}]]
+    },
+    "Fetch Google News RSS (Apify)": {
+      "main": [[{"node": "Select Source URLs for Markdown", "type": "main", "index": 0}]]
+    },
+    "Select Source URLs for Markdown": {
+      "main": [[{"node": "Convert URLs to RAG Markdown (Apify)", "type": "main", "index": 0}]]
+    },
+    "Convert URLs to RAG Markdown (Apify)": {
+      "main": [[{"node": "Format RAG Chunks Output", "type": "main", "index": 0}]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
